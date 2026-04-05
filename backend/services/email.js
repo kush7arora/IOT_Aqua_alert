@@ -1,5 +1,5 @@
-// Email Notification Service using EmailJS
-const emailjs = require('@emailjs/nodejs');
+// Email Notification Service using Nodemailer
+const nodemailer = require('nodemailer');
 
 let consecutiveUnsafeCount = 0;
 const UNSAFE_THRESHOLD = 10;
@@ -7,7 +7,7 @@ let lastEmailSent = 0;
 const EMAIL_COOLDOWN = 30 * 60 * 1000; // 30 minutes cooldown
 
 // Recipient email - can be updated at runtime via API
-let recipientEmail = process.env.EMAIL_TO || '';
+let recipientEmail = process.env.EMAIL_TO || 'kusharora2004@gmail.com';
 
 function setRecipientEmail(email) {
   recipientEmail = email;
@@ -17,6 +17,14 @@ function setRecipientEmail(email) {
 function getRecipientEmail() {
   return recipientEmail;
 }
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER || 'kusharora.1203@gmail.com',
+    pass: process.env.EMAIL_PASS || 'nhnxcyiysxsbqwpd',
+  },
+});
 
 async function checkAndSendAlert(wqiScore, prisma) {
   if (wqiScore < 50) {
@@ -37,27 +45,13 @@ async function checkAndSendAlert(wqiScore, prisma) {
       return { status: 'not_configured', message: 'Recipient email not configured' };
     }
 
-    const serviceId = process.env.EMAILJS_SERVICE_ID;
-    const templateId = process.env.EMAILJS_TEMPLATE_ID;
-    const publicKey = process.env.EMAILJS_PUBLIC_KEY;
-    const privateKey = process.env.EMAILJS_PRIVATE_KEY;
-
-    if (!serviceId || !templateId || !publicKey) {
-      console.log('[Email] Skipping - EmailJS not configured');
-      return { status: 'not_configured', message: 'EmailJS keys not configured in .env' };
-    }
-
     try {
-      await emailjs.send(serviceId, templateId, {
-        to_email: recipientEmail,
-        subject: 'AquaAlert Water Quality Warning',
-        wqi_score: wqiScore.toFixed(1),
-        consecutive_count: consecutiveUnsafeCount,
-        timestamp: new Date().toISOString(),
-        message: `Water quality index has remained below safe limits (WQI < 50) for ${consecutiveUnsafeCount} consecutive readings. Current WQI: ${wqiScore.toFixed(1)}. Possible contamination detected. Recommended actions: Check filtration system, inspect tank, review sensor calibration.`,
-      }, {
-        publicKey,
-        privateKey,
+      const info = await transporter.sendMail({
+        from: `"AquaAlert System" <${process.env.EMAIL_USER || 'kusharora.1203@gmail.com'}>`, // sender address
+        to: recipientEmail, // list of receivers
+        subject: "AquaAlert Water Quality Warning", // Subject line
+        text: `Water quality index has remained below safe limits (WQI < 50) for ${consecutiveUnsafeCount} consecutive readings. Current WQI: ${wqiScore.toFixed(1)}. Possible contamination detected. Recommended actions: Check filtration system, inspect tank, review sensor calibration.`,
+        html: `<b>Water Quality Alert!</b><br/>Water quality index has remained below safe limits (<b>WQI < 50</b>) for ${consecutiveUnsafeCount} consecutive readings.<br/><b>Current WQI:</b> ${wqiScore.toFixed(1)}<br/><br/>Possible contamination detected. Recommended actions: Check filtration system, inspect tank, review sensor calibration.`
       });
 
       lastEmailSent = now;
@@ -86,7 +80,7 @@ function getEmailStatus() {
     consecutiveUnsafeCount,
     threshold: UNSAFE_THRESHOLD,
     recipientEmail,
-    configured: !!(process.env.EMAILJS_SERVICE_ID && process.env.EMAILJS_TEMPLATE_ID && process.env.EMAILJS_PUBLIC_KEY),
+    configured: true,
     cooldownRemaining: Math.max(0, EMAIL_COOLDOWN - (Date.now() - lastEmailSent)),
   };
 }

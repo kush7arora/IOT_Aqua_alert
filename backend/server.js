@@ -40,13 +40,52 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// Pi Sensor Data Endpoint
+app.post('/api/pi-sensor-data', (req, res) => {
+  const { tds, ph, turbidity, temperature, orp, waterLevel } = req.body;
+  
+  // Basic validation that all parameters exist
+  if (
+    tds !== undefined && ph !== undefined && turbidity !== undefined &&
+    temperature !== undefined && orp !== undefined && waterLevel !== undefined
+  ) {
+    // Parse to ensure they are numbers
+    latestPiReading = {
+      tds: parseFloat(tds),
+      ph: parseFloat(ph),
+      turbidity: parseFloat(turbidity),
+      temperature: parseFloat(temperature),
+      orp: parseFloat(orp),
+      waterLevel: parseFloat(waterLevel)
+    };
+    lastPiReadingTime = Date.now();
+    res.status(200).json({ status: 'success', message: 'Sensor data updated' });
+  } else {
+    res.status(400).json({ status: 'error', message: 'Missing or invalid sensor data' });
+  }
+});
+
 // Store previous readings for trend calculation
 let previousReading = null;
+
+// Pi Integration State
+let latestPiReading = null;
+let lastPiReadingTime = 0;
 
 // ============== SIMULATION LOOP ==============
 async function simulationTick() {
   try {
-    const rawReading = generateReading();
+    let rawReading;
+    const now = Date.now();
+    
+    // Check if we have recent Pi data (within last 10 seconds)
+    if (latestPiReading && (now - lastPiReadingTime < 10000)) {
+      rawReading = { ...latestPiReading };
+    } else {
+      // Fallback to internal simulator
+      rawReading = generateReading();
+    }
+
     const wqiScore = calculateWQI(rawReading);
 
     // Save to database

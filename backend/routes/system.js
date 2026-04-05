@@ -46,8 +46,9 @@ module.exports = function(prisma) {
   // POST /api/simulate - trigger manual simulation reading
   router.post('/simulate', async (req, res) => {
     try {
-      // This will be handled by the main server loop, just trigger it
-      res.json({ message: 'Simulation reading triggered' });
+      const { triggerSpike } = require('../simulation/simulator');
+      triggerSpike();
+      res.json({ message: 'Contamination spike triggered successfully!' });
     } catch (error) {
       res.status(500).json({ error: error.message });
     }

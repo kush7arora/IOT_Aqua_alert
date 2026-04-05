@@ -263,15 +263,20 @@ export default function Simulation() {
                     {/* Simulation Controls */}
                     <div className="sim-panel">
                         <div className="sim-panel-title">Simulation Controls</div>
-                        <div className="sim-controls">
+                        <div className="sim-controls" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                             {!isRunning ? (
                                 <button className="sim-btn start" onClick={startSimulation}>
                                     ▶ Start Simulation
                                 </button>
                             ) : (
-                                <button className="sim-btn stop" onClick={stopSimulation}>
-                                    ■ Stop & Analyze
-                                </button>
+                                <>
+                                    <button className="sim-btn stop" onClick={stopSimulation}>
+                                        ■ Stop & Analyze
+                                    </button>
+                                    <button className="sim-btn" style={{ background: '#ef4444', opacity: 0.9 }} onClick={() => fetch('http://localhost:5000/api/simulate', { method: 'POST' })}>
+                                        ⚠️ Inject Contamination
+                                    </button>
+                                </>
                             )}
                         </div>
                         <div className="sim-counter" style={{ marginTop: 10 }}>
