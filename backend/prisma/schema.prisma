@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model SensorReading {
+  id                Int      @id @default(autoincrement())
+  timestamp         DateTime @default(now())
+  tds               Float
+  ph                Float
+  turbidity         Float
+  temperature       Float
+  orp               Float
+  waterLevel        Float
+  waterQualityScore Float
+
+  @@index([timestamp])
+}
+
+model Alert {
+  id        Int      @id @default(autoincrement())
+  timestamp DateTime @default(now())
+  sensor    String
+  value     Float
+  severity  String
+  message   String
+  resolved  Boolean  @default(false)
+
+  @@index([timestamp])
+  @@index([severity])
+}
+
+model EmailLog {
+  id        Int      @id @default(autoincrement())
+  timestamp DateTime @default(now())
+  subject   String
+  status    String
+}
